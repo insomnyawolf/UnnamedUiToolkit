@@ -2,7 +2,7 @@
 
 Still Wip
 
-## 0.1.0
+## 0.1
 
 Rewritten on UI Toolkit, needs Unity 6
 

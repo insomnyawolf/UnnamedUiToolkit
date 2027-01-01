@@ -8,6 +8,8 @@
     "name": "insomnyawolf",
     "url": "https://github.com/insomnyawolf"
   },
+  "documentationUrl": "https://github.com/insomnyawolf/UnnamedUiToolkit#readme",
+  "changelogUrl": "https://github.com/insomnyawolf/UnnamedUiToolkit/blob/main/CHANGELOG.md",
   "dependencies": {
     "com.unity.modules.uielements": "1.0.0"
   },
