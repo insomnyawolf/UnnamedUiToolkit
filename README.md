@@ -4,7 +4,7 @@ A simple tool to create advanced Unity inspectors in a declarative way: annotate
 
 Originally built as part of ``insomnyawolf.ndmf-tools``
 
-Needs Unity 6 (6000.0) or newer.
+Needs Unity 2022.3 or newer.
 
 ## Usage
 
@@ -60,6 +60,7 @@ Everything that Unity serializes is shown. Anything else is shown when it has an
 
 Unity's own attributes (``[Range]``, ``[Delayed]``...) and property drawers work on serialized fields.
 ``[Header]``, ``[Space]`` and ``[Tooltip]`` work on everything Unity lets you put them on. For ``[Tooltip]`` that includes buttons, but it is ignored on classes.
+On Unity 2022 ``[Header]`` only works on fields. For a property use ``[Title]``, or ``[field: Header]`` if it is serialized.
 
 ## Conditions
 

@@ -183,9 +183,19 @@ namespace UnnamedUiToolkit.Tests
         [Tooltip("tip field")]
         [Header("field")] public int Field;
         [Tooltip("tip auto")]
-        [Header("auto")] [field: SerializeField] public int Auto { get; set; }
+#if UNITY_6000_0_OR_NEWER
+        [Header("auto")]
+#else
+        [field: Header("auto")]
+#endif
+        [field: SerializeField] public int Auto { get; set; }
         [Tooltip("tip computed")]
-        [Header("computed"), Show] public int Computed => 1;
+#if UNITY_6000_0_OR_NEWER
+        [Header("computed")]
+#else
+        [Title("computed")]
+#endif
+        [Show] public int Computed => 1;
         [Header("runtime"), Show] public RuntimeNode Runtime;
         [Tooltip("tip nested")]
         [Header("nested")] public Nested Nested = new();

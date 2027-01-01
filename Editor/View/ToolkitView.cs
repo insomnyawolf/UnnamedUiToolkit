@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 namespace UnnamedUiToolkit
 {
     /// <summary>The generated UI of one or more objects of the same type.</summary>
-    public sealed class ToolkitView : VisualElement
+    public sealed class ToolkitView : EventHandlingElement
     {
         private const long PollMilliseconds = 200;
 

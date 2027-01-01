@@ -4,7 +4,7 @@ Still Wip
 
 ## 0.1
 
-Rewritten on UI Toolkit, needs Unity 6
+Rewritten on UI Toolkit, needs Unity 2022.3 or newer
 
 - Unity owns the serialized data, so edits, events and buttons inside nested classes and structs work
 - Lists, structs, property drawers, multi editing and prefabs work
