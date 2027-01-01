@@ -1,12 +1,31 @@
 {
   "name": "org.duckdns.insomnyawolf.unnamed-ui-toolkit",
   "displayName": "UnnamedUiToolkit",
-  "version": "0.0.2",
-  "description": "Attempt at an easy to use UI Library",
+  "version": "0.1.0",
+  "unity": "6000.0",
+  "description": "Declarative, attribute based inspectors with change events",
+  "author": {
+    "name": "insomnyawolf",
+    "url": "https://github.com/insomnyawolf"
+  },
+  "dependencies": {
+    "com.unity.modules.uielements": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Basic",
+      "description": "A component that uses every attribute, with the steps to test each one by hand",
+      "path": "Samples~/Basic"
+    },
+    {
+      "displayName": "Tests",
+      "description": "Only needed to work on the toolkit itself",
+      "path": "Tests~"
+    }
+  ],
   "gitDependencies": {},
   "vpmDependencies": {},
   "legacyFolders": {},
   "legacyFiles": {},
-  "localPath": "",
   "type": "tool"
 }

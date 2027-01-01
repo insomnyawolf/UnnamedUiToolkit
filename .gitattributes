@@ -1,0 +1,12 @@
+# Text is stored the same way for everyone, so line endings never show up as changes
+* text=auto
+
+# Unity writes these itself
+*.meta text eol=lf
+*.asset text eol=lf
+*.unity text eol=lf
+*.prefab text eol=lf
+*.controller text eol=lf
+*.anim text eol=lf
+
+*.png binary

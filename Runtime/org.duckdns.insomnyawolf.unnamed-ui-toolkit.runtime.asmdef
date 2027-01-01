@@ -1,22 +1,14 @@
 {
     "name": "org.duckdns.insomnyawolf.unnamed-ui-toolkit.runtime",
     "rootNamespace": "UnnamedUiToolkit",
-    "references": [
-        "com.unity.nuget.newtonsoft-json"
-    ],
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "precompiledReferences": [],
-    "autoReferenced": false,
+    "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [
-        {
-            "name": "com.unity.nuget.newtonsoft-json",
-            "expression": "3",
-            "define": "NewtonsoftJsonAvailable"
-        }
-    ],
+    "versionDefines": [],
     "noEngineReferences": false
 }

@@ -1,0 +1,61 @@
+# Releases the package on every push to main. This file is the same in
+# every package, so copy any change to the others.
+#
+# The major and minor numbers come from package.json. The build number is one more
+# than the last release with the same major and minor, or 0 if there is none.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    # Changes that don't affect how the package works don't need a release
+    paths-ignore: ["**.md", ".github/**", "Tests/**", "Tests~/**"]
+
+# A newer push has all the changes of the previous one, so only the last matters
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-slim
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Make the zip
+        run: |
+          base=$(jq -r '.version | split(".")[:2] | join(".")' package.json)
+          last=$(gh release list --limit 1000 --json tagName \
+            --jq "[.[].tagName | select(startswith(\"$base.\")) | split(\".\")[2] | tonumber] | max // -1")
+          version="$base.$((last + 1))"
+
+          name=$(jq -r '.name' package.json)
+          zip="$name-$version.zip"
+
+          jq --arg version "$version" '.version = $version | del(.samples[]? | select(.path == "Tests~"))' package.json > released.json
+          mv released.json package.json
+          git archive --format=zip --output="$zip" --add-file=package.json HEAD -- . ':!package.json' ':!Tests' ':!Tests.meta' ':!Tests~' ':!.*'
+
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "ZIP=$zip" >> "$GITHUB_ENV"
+
+      # The listing repository collects this file from every release
+      - name: Make the listing entry
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION/$ZIP"
+          hash=$(sha256sum "$ZIP" | cut -d ' ' -f 1)
+          jq --arg url "$url" --arg hash "$hash" '.url = $url | .zipSHA256 = $hash' package.json > listing-entry.json
+
+      - name: Create the release
+        run: gh release create "$VERSION" "$ZIP" listing-entry.json --target "$GITHUB_SHA" --generate-notes
+
+      # Starting a workflow in another repository needs its own token
+      - name: Update the listing
+        env:
+          GH_TOKEN: ${{ secrets.LISTING_UPDATE_TOKEN }}
+        run: gh workflow run update-listing.yml --repo insomnyawolf/vpm

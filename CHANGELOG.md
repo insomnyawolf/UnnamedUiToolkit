@@ -2,6 +2,26 @@
 
 Still Wip
 
+## 0.1.0
+
+Rewritten on UI Toolkit, needs Unity 6
+
+- Unity owns the serialized data, so edits, events and buttons inside nested classes and structs work
+- Lists, structs, property drawers, multi editing and prefabs work
+- Callbacks can receive the values and trigger other callbacks, loops are stopped with a warning
+- New: ``[Show]``, ``[OnChangeDelayed]``, ``[Order]``, ``[OnExternalChange]``, ``[OnHierarchyChange]``
+- New: ``[ShowIf]`` and ``[EnableIf]``. ``[Hide]`` is now a short name for ``[ShowIf(false)]``
+- New: ``[Inline]`` for nested objects without a foldout
+- New: ``[Group]`` and ``[Description]``
+- New: ``AttributeDrawer<T>`` to give your own attributes a look, and ``[Title]``
+- ``[Header]``, ``[Space]`` and ``[Tooltip]`` also work on members that Unity doesn't serialize
+- ``[Hide]`` and ``[ReadOnly]`` do something now
+- Members that aren't serialized need ``[Show]`` or another attribute to appear
+- Removed ``[RuntimeOnly]`` and ``DefaultSerializer.IncludeChildren``
+- The test component is now a sample, Newtonsoft isn't needed anymore
+- The attributes are sorted in folders and the big classes are split. Nothing works differently
+- What only the toolkit uses is internal now, for example ``TypeModel`` and ``ChangeTracker``
+
 ## 0.0.2
 
 Nvm for now back to IMGUI untill i have the architecture properly figured out as it's simpler to deal with
