@@ -2,7 +2,7 @@
 
 A simple tool to create advanced Unity inspectors in a declarative way: annotate your classes and react to what changes.
 
-Originally built as part of ``org.duckdns.insomnyawolf.ndmf-tools``
+Originally built as part of ``insomnyawolf.ndmf-tools``
 
 Needs Unity 6 (6000.0) or newer.
 
@@ -10,7 +10,7 @@ Needs Unity 6 (6000.0) or newer.
 
 Annotate the component or ScriptableObject with ``[UnnamedUiToolkit]``, then its members, also inside nested classes and structs.
 
-If your scripts are in an assembly definition, reference ``org.duckdns.insomnyawolf.unnamed-ui-toolkit.runtime``.
+If your scripts are in an assembly definition, reference ``insomnyawolf.unnamed-ui-toolkit.runtime``.
 
 ```cs
 [UnnamedUiToolkit]
@@ -86,7 +86,7 @@ public class NoteAttribute : Attribute
 }
 ```
 
-And its drawer in an editor assembly that references ``org.duckdns.insomnyawolf.unnamed-ui-toolkit``. There is nothing to register:
+And its drawer in an editor assembly that references ``insomnyawolf.unnamed-ui-toolkit``. There is nothing to register:
 
 ```cs
 public class NoteDrawer : AttributeDrawer<NoteAttribute>

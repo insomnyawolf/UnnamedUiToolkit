@@ -1,4 +1,4 @@
-# Changelog => org.duckdns.insomnyawolf.UnnamedUiToolkit
+# Changelog => insomnyawolf.UnnamedUiToolkit
 
 Still Wip
 

@@ -1,4 +1,4 @@
 {
     "name": "UnnamedUiToolkit.Sample",
-    "references": ["org.duckdns.insomnyawolf.unnamed-ui-toolkit.runtime"]
+    "references": ["insomnyawolf.unnamed-ui-toolkit.runtime"]
 }

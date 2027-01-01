@@ -1,10 +1,10 @@
 {
-    "name": "org.duckdns.insomnyawolf.unnamed-ui-toolkit.tests",
+    "name": "insomnyawolf.unnamed-ui-toolkit.tests",
     "rootNamespace": "UnnamedUiToolkit.Tests",
     "references": [
-        "org.duckdns.insomnyawolf.unnamed-ui-toolkit.tests.components",
-        "org.duckdns.insomnyawolf.unnamed-ui-toolkit",
-        "org.duckdns.insomnyawolf.unnamed-ui-toolkit.runtime",
+        "insomnyawolf.unnamed-ui-toolkit.tests.components",
+        "insomnyawolf.unnamed-ui-toolkit",
+        "insomnyawolf.unnamed-ui-toolkit.runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

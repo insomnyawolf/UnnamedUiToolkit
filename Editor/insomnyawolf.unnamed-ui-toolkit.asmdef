@@ -1,13 +1,17 @@
 {
-    "name": "org.duckdns.insomnyawolf.unnamed-ui-toolkit.runtime",
+    "name": "insomnyawolf.unnamed-ui-toolkit",
     "rootNamespace": "UnnamedUiToolkit",
-    "references": [],
-    "includePlatforms": [],
+    "references": [
+        "insomnyawolf.unnamed-ui-toolkit.runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "precompiledReferences": [],
-    "autoReferenced": true,
+    "autoReferenced": false,
     "defineConstraints": [],
     "versionDefines": [],
     "noEngineReferences": false

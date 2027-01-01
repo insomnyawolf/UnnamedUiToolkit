@@ -1,0 +1,7 @@
+{
+    "name": "insomnyawolf.unnamed-ui-toolkit.tests.components",
+    "rootNamespace": "UnnamedUiToolkit.Tests",
+    "references": ["insomnyawolf.unnamed-ui-toolkit.runtime"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

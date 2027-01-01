@@ -2,8 +2,8 @@
     "name": "UnnamedUiToolkit.Sample.Editor",
     "references": [
         "UnnamedUiToolkit.Sample",
-        "org.duckdns.insomnyawolf.unnamed-ui-toolkit",
-        "org.duckdns.insomnyawolf.unnamed-ui-toolkit.runtime"
+        "insomnyawolf.unnamed-ui-toolkit",
+        "insomnyawolf.unnamed-ui-toolkit.runtime"
     ],
     "includePlatforms": ["Editor"]
 }
