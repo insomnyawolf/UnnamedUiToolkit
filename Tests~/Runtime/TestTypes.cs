@@ -92,6 +92,9 @@ namespace UnnamedUiToolkit.Tests
         [OnChangeDelayed(nameof(DelayedTextChanged))]
         public string DelayedText = "";
 
+        [OnChangeDelayed(nameof(DelayedTextChanged))]
+        public string DelayedRuntime { get; set; } = "";
+
         private void DelayedTextChanged(string newValue) => Log.Add("delayed " + newValue);
 
         [OnChange(nameof(ClampChanged))] public int Clamped;
@@ -207,6 +210,106 @@ namespace UnnamedUiToolkit.Tests
         public BadgeOnly Inner = new();
     }
 
+    public class PercentageInner
+    {
+        [Percentage(0, 1)] public float Inside = 0.25f;
+    }
+
+    [Serializable]
+    [LiveMessage(nameof(AboutClass))]
+    public class MessageInner
+    {
+        [LiveMessage(nameof(AboutMember))] public int Value = 5;
+
+        private string AboutClass => $"nested class {Value}";
+        private string AboutMember() => $"nested member {Value}";
+    }
+
+    [UnnamedUiToolkit]
+    [Message("about the class", MessageLevel.Warning)]
+    [LiveMessage(nameof(AboutNames))]
+    [AddComponentMenu("")]
+    public class MessageComponent : MonoBehaviour
+    {
+        private const int MostSpeed = 100;
+
+        [Message("about speed")]
+        [LiveMessage(nameof(AboutSpeed), MessageLevel.Error)]
+        public int Speed;
+
+        [Message("about runtime")]
+        [LiveMessage(nameof(AboutRuntime))]
+        public int Runtime { get; set; }
+
+        public string[] Names = Array.Empty<string>();
+        public MessageInner Inner = new();
+
+        private string AboutRuntime() => $"runtime is {Runtime}";
+        private string AboutSpeed() => Speed > MostSpeed ? $"{Speed} is too fast" : null;
+
+        private IEnumerable<InspectorMessage> AboutNames()
+        {
+            foreach (var name in Names)
+            {
+                yield return new InspectorMessage($"name {name}", MessageLevel.Warning);
+            }
+        }
+    }
+
+    [UnnamedUiToolkit]
+    [AddComponentMenu("")]
+    public class WrongMessageComponent : MonoBehaviour
+    {
+        [LiveMessage("Nope")] public int Missing;
+        [LiveMessage(nameof(Missing))] public int WrongType;
+        [LiveMessage(nameof(Fail))] public int Failing;
+
+        private string Fail() => throw new InvalidOperationException("on purpose");
+    }
+
+    [Banner("My title", Description = "My description", Tag = "My package", Background = "#FF0000", TitleColor = "#0000FF")]
+    [AddComponentMenu("")]
+    public class BannerComponent : MonoBehaviour
+    {
+        public int Value;
+    }
+
+    [Banner("A title that is too long for a narrow inspector", Tag = "My package")]
+    [AddComponentMenu("")]
+    public class LongBannerComponent : MonoBehaviour
+    {
+        public int Value;
+    }
+
+    [Message("written above the banner")]
+    [Banner("Only a title")]
+    [AddComponentMenu("")]
+    public class ShortBannerComponent : MonoBehaviour
+    {
+        public int Value;
+    }
+
+    public class DesignedBannerAttribute : BannerAttribute
+    {
+        public bool StartsFromDefault { get; set; }
+
+        public DesignedBannerAttribute(string title) : base(title) { }
+    }
+
+    [DesignedBanner("Designed")]
+    [AddComponentMenu("")]
+    public class DesignedBannerComponent : MonoBehaviour
+    {
+        public int Value;
+    }
+
+    [Banner("Wrong", Icon = "Assets/Nope.png")]
+    [AddComponentMenu("")]
+    public class WrongBannerComponent : MonoBehaviour
+    {
+        public int Value;
+    }
+
     [Serializable]
     public class ConditionInner
     {
@@ -302,6 +405,75 @@ namespace UnnamedUiToolkit.Tests
         [Group("Nested group")] public int Inside;
     }
 
+    [UnnamedUiToolkit]
+    [AddComponentMenu("")]
+    public class HiddenGroupComponent : MonoBehaviour
+    {
+        public bool Flag;
+
+        [Group("Normal")]
+        [ShowIf(nameof(Flag))] public int First;
+        [ShowIf(nameof(Flag))] public int Second;
+
+        [Group("Foldable", IsFoldable = true)]
+        [ShowIf(nameof(Flag))] public int Third;
+
+        [Group("Nothing to show")]
+        [Hide] public int Fourth;
+    }
+
+    [UnnamedUiToolkit]
+    [AddComponentMenu("")]
+    public class OptionsComponent : MonoBehaviour
+    {
+        public List<string> Names = new() { "one", "two", "three" };
+        public Transform[] Places = Array.Empty<Transform>();
+        [NonSerialized] public bool IsBroken;
+
+        [Tooltip("tip")]
+        [OnChange(nameof(Changed))]
+        [Options(nameof(Names))] public string Name = "one";
+
+        [SearchableOptions(nameof(FindNumbers))] public int Number = 10;
+        [Options(nameof(Places))] public Transform Place;
+        [Options(nameof(Places))] public Component AnyComponent;
+
+        [OnChange(nameof(Changed))]
+        [Options(nameof(Names))] public string Runtime { get; set; } = "one";
+
+        [Options(nameof(FindBroken))] public float Broken;
+        [Options("Typo")] public string WithTypo;
+        [Options(nameof(Names))] public int WrongType;
+        [Options(nameof(Names))] public bool NotSupported;
+
+        [HideInInspector] public int ChangeCount;
+
+        private IEnumerable<int> FindNumbers() => new[] { 10, 20 };
+        private float[] FindBroken() => IsBroken ? throw new InvalidOperationException("no options today") : new[] { 0f };
+        private void Changed() => ChangeCount++;
+    }
+
+    [Serializable]
+    public class TypeDrawnInner
+    {
+        public int InnerValue = 3;
+    }
+
+    [UnnamedUiToolkit]
+    [Title("class title")]
+    [AddComponentMenu("")]
+    public class TypeDrawnComponent : MonoBehaviour
+    {
+        public int Value;
+        public TypeDrawnInner Inner = new();
+    }
+
+    [AddComponentMenu("")]
+    public class TypeDrawnChild : TypeDrawnComponent
+    {
+        public int ChildValue;
+    }
+
     public class WarningGroupAttribute : GroupAttribute
     {
         public WarningGroupAttribute([System.Runtime.CompilerServices.CallerLineNumber] int line = 0) : base("Warning", line)
@@ -322,5 +494,7 @@ namespace UnnamedUiToolkit.Tests
         [WarningGroup][field: SerializeField] public bool C { get; set; }
         public GroupedValues Values = new();
         [Group("Broken", Accent = "nope")] public int D;
+        [Group("Advanced", IsFoldable = true, Tooltip = "rarely needed")] public bool Rare;
+        public int Rarer;
     }
 }

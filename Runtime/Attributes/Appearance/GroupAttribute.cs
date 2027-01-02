@@ -15,6 +15,9 @@ namespace UnnamedUiToolkit
         public string Tooltip { get; set; }
         /// <summary>Color of the edge, for example "#59C08A". Gray without it.</summary>
         public string Accent { get; set; }
+        /// <summary>It can be opened and closed, and starts closed. For settings that few people need.</summary>
+        public bool IsFoldable { get; set; }
+
         public GroupAttribute(string title, [CallerLineNumber] int line = 0) : base(line) => Title = title;
     }
 }

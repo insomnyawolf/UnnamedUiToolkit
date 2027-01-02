@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 
 namespace UnnamedUiToolkit
@@ -7,6 +9,7 @@ namespace UnnamedUiToolkit
     public sealed class DrawContext
     {
         private readonly MemberPath MemberPath;
+        private readonly bool IsOnClass;
 
         public SerializedObject SerializedObject { get; }
         /// <summary>The inspected object, the first one when there are several.</summary>
@@ -34,10 +37,33 @@ namespace UnnamedUiToolkit
         /// <summary>The value, right now. Null on buttons.</summary>
         public object Value => MemberPath is null ? Target : Member.Button != null ? null : MemberPath.GetValue(Target);
 
-        internal DrawContext(SerializedObject serializedObject, MemberPath path)
+        /// <summary>The class that the attribute is written in. Names in the attribute are looked for there.</summary>
+        internal Type DeclaringType
+        {
+            get
+            {
+                var path = IsOnClass ? MemberPath : MemberPath.Parent;
+
+                return path is null ? Target.GetType() : path.Member.ValueType;
+            }
+        }
+
+        /// <summary>The object of that class in every selected object, without the ones that are null.</summary>
+        internal IEnumerable<object> DeclaringObjects
+        {
+            get
+            {
+                if (!IsOnClass || MemberPath is null) return Owners;
+
+                return SerializedObject.targetObjects.Select(MemberPath.GetValue).Where(value => value != null);
+            }
+        }
+
+        internal DrawContext(SerializedObject serializedObject, MemberPath path, bool isOnClass)
         {
             SerializedObject = serializedObject;
             MemberPath = path;
+            IsOnClass = isOnClass;
         }
     }
 }

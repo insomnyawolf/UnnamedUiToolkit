@@ -80,7 +80,7 @@ namespace UnnamedUiToolkit
             return false;
         }
 
-        private static Control Connect<T>(BaseField<T> field, Action<object> edited, Func<object, T> convert)
+        public static Control Connect<T>(BaseField<T> field, Action<object> edited, Func<object, T> convert)
         {
             field.AddToClassList(BaseField<T>.alignedFieldUssClassName);
             field.RegisterValueChangedCallback(changeEvent =>

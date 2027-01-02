@@ -13,7 +13,8 @@ namespace UnnamedUiToolkit
         {
             member.Attributes = attributes;
             member.Label = ObjectNames.NicifyVariableName(member.Name);
-            member.Line = attributes.Select(attribute => attribute.Line).Where(line => line > 0).DefaultIfEmpty(0).Min();
+            member.Percentage = member.FieldAttributes.Concat(member.OtherAttributes).OfType<PercentageAttribute>().FirstOrDefault();
+            member.Line = FindLine(member);
             member.IsReadOnly = member.Button == null && !member.CanWrite;
 
             foreach (var attribute in attributes)
@@ -26,6 +27,7 @@ namespace UnnamedUiToolkit
                     case DefaultSerializerAttribute: member.UseDefaultDrawer = true; break;
                     case InlineAttribute: ApplyInline(); break;
                     case GroupAttribute a: ApplyGroup(a); break;
+                    case OptionsAttribute a: ApplyOptions(a); break;
                     case ShowIfAttribute { IsAlwaysHidden: true }: member.IsHidden = true; break;
                     case ShowIfAttribute { MemberName: not null } a: member.ShowCondition = CreateCondition(a, "ShowIf"); break;
                     case EnableIfAttribute a: member.EnableCondition = CreateCondition(a, "EnableIf"); break;
@@ -52,6 +54,15 @@ namespace UnnamedUiToolkit
                 member.Errors.Add($"[Group] on '{type.Name}.{member.Name}': '{group.Accent}' isn't a color.");
             }
 
+            void ApplyOptions(OptionsAttribute options)
+            {
+                member.Options = OptionsSource.Create(type, options, member.ValueType, out var error);
+
+                if (error is null) return;
+
+                member.Errors.Add($"[Options] on '{type.Name}.{member.Name}': {error}");
+            }
+
             MemberCondition CreateCondition(ConditionAttribute attribute, string attributeName)
             {
                 var condition = MemberCondition.Create(type, attribute, out var error);
@@ -75,6 +86,19 @@ namespace UnnamedUiToolkit
 
                 return callback;
             }
+        }
+
+        /// <summary>Where the first attribute is written, 0 when there is none.</summary>
+        private static int FindLine(MemberModel member)
+        {
+            var lines = member.Attributes.Select(attribute => attribute.Line).ToList();
+
+            if (member.Percentage != null)
+            {
+                lines.Add(member.Percentage.Line);
+            }
+
+            return lines.Where(line => line > 0).DefaultIfEmpty(0).Min();
         }
     }
 }

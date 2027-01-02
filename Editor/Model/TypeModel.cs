@@ -19,13 +19,22 @@ namespace UnnamedUiToolkit
         public IReadOnlyList<MemberModel> Members { get; }
         /// <summary>Attributes of the type that have a drawer.</summary>
         public IReadOnlyList<Attribute> Decorations { get; }
+        public IReadOnlyList<TypeDrawer> Drawers { get; }
         public IReadOnlyList<MethodInfo> HierarchyCallbacks { get; }
         public IReadOnlyList<string> Errors { get; }
 
         private TypeModel(Type type)
         {
             Type = type;
-            Decorations = type.GetCustomAttributes(true).OfType<Attribute>().Where(IsTypeDecoration).ToArray();
+
+            // Banners go on top wherever they are written, the rest keeps its order
+            Decorations = type.GetCustomAttributes(true)
+                .OfType<Attribute>()
+                .Where(IsTypeDecoration)
+                .OrderByDescending(attribute => attribute is BannerAttribute)
+                .ToArray();
+
+            Drawers = TypeDrawers.FindAll(type);
 
             var reader = new TypeReader(type);
 
@@ -85,6 +94,7 @@ namespace UnnamedUiToolkit
                 return model.HierarchyCallbacks.Count > 0
                     || model.Errors.Count > 0
                     || model.Decorations.Count > 0
+                    || model.Drawers.Count > 0
                     || model.Members.Any(member => member.IsMarked || member.GetDecorations(usesPropertyField: true).Any() || (member.Button == null && Search(member.ValueType, visited)));
             }
         }

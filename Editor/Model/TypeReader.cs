@@ -75,7 +75,9 @@ namespace UnnamedUiToolkit
                 var attributes = ReadAttributes(field, property);
                 var isSerialized = IsSerialized(field);
 
-                if (IsSkipped(attributes) || (!isSerialized && attributes.Count == 0)) continue;
+                var isMarked = attributes.Count > 0 || HasPercentage(field) || (property != null && HasPercentage(property));
+
+                if (IsSkipped(attributes) || (!isSerialized && !isMarked)) continue;
 
                 var member = new MemberModel(field, field.IsInitOnly ? null : field, field.FieldType)
                 {
@@ -105,7 +107,9 @@ namespace UnnamedUiToolkit
 
                 var attributes = ReadAttributes(property, null);
 
-                if (attributes.Count == 0 || IsSkipped(attributes)) continue;
+                var isMarked = attributes.Count > 0 || HasPercentage(property);
+
+                if (!isMarked || IsSkipped(attributes)) continue;
 
                 var getter = property.GetGetMethod(true);
 
@@ -223,6 +227,9 @@ namespace UnnamedUiToolkit
 
             return null;
         }
+
+        // [Percentage] can't be one of our attributes, Unity only accepts its own base class
+        private static bool HasPercentage(MemberInfo member) => Attribute.IsDefined(member, typeof(PercentageAttribute));
 
         private static bool IsSkipped(List<UnnamedUiToolkitAttribute> attributes) => attributes.Any(attribute => attribute is SkipAttribute);
 

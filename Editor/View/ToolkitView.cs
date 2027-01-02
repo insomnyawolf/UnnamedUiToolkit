@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -128,26 +129,66 @@ namespace UnnamedUiToolkit
 
         internal void AddMembers(VisualElement container, TypeModel model, MemberPath parent)
         {
-            Decorate(container, model.Decorations, parent, () =>
+            var context = new DrawContext(Serialized, parent, isOnClass: true);
+
+            Decorate(container, model.Decorations, context, () =>
             {
+                AddFromTypeDrawers(container, model, context, drawer => drawer.DrawBefore(context));
+
                 foreach (var error in model.Errors)
                 {
                     container.Add(new HelpBox(error, HelpBoxMessageType.Error));
                 }
 
                 var memberContainer = container;
+                var groups = new List<GroupView>();
 
                 foreach (var member in model.Members)
                 {
+                    var path = new MemberPath(parent, member);
+
                     if (member.Group != null)
                     {
-                        memberContainer = new GroupView(member.Group);
-                        container.Add(memberContainer);
+                        var group = new GroupView(member.Group, $"{TargetType.FullName}/{path.Path}");
+
+                        groups.Add(group);
+                        container.Add(group);
+                        memberContainer = group;
                     }
 
-                    AddMember(memberContainer, new MemberPath(parent, member));
+                    AddMember(memberContainer, path);
                 }
+
+                foreach (var group in groups)
+                {
+                    group.HideWhileEmpty();
+                }
+
+                AddFromTypeDrawers(container, model, context, drawer => drawer.DrawAfter(context));
             });
+        }
+
+        private void AddFromTypeDrawers(VisualElement container, TypeModel model, DrawContext context, Func<TypeDrawer, VisualElement> create)
+        {
+            foreach (var drawer in model.Drawers)
+            {
+                VisualElement element;
+
+                try
+                {
+                    element = create(drawer);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e, Target);
+                    element = new HelpBox($"'{drawer.GetType().Name}' on '{PlaceName(context)}' failed: {e.Message}", HelpBoxMessageType.Error);
+                }
+
+                if (element != null)
+                {
+                    container.Add(element);
+                }
+            }
         }
 
         private void AddMember(VisualElement container, MemberPath path)
@@ -199,14 +240,13 @@ namespace UnnamedUiToolkit
             var group = new VisualElement();
 
             container.Add(group);
-            Decorate(group, decorations, path, () => group.Add(element));
+
+            Decorate(group, decorations, new DrawContext(Serialized, path, isOnClass: false), () => group.Add(element));
         }
 
         /// <summary>Lets the drawers of the attributes add things around the content.</summary>
-        private void Decorate(VisualElement container, IReadOnlyList<Attribute> attributes, MemberPath path, Action addContent)
+        private void Decorate(VisualElement container, IReadOnlyList<Attribute> attributes, DrawContext context, Action addContent)
         {
-            var context = new DrawContext(Serialized, path);
-
             foreach (var attribute in attributes)
             {
                 Try(attribute, drawer => AddIfAny(drawer.DrawBefore(attribute, context)));
@@ -241,10 +281,12 @@ namespace UnnamedUiToolkit
                 catch (Exception e)
                 {
                     Debug.LogException(e, Target);
-                    container.Add(new HelpBox($"[{attribute.GetType().Name}] on '{path?.Path ?? TargetType.Name}' can't be drawn: {e.Message}", HelpBoxMessageType.Error));
+                    container.Add(new HelpBox($"[{attribute.GetType().Name}] on '{PlaceName(context)}' can't be drawn: {e.Message}", HelpBoxMessageType.Error));
                 }
             }
         }
+
+        private string PlaceName(DrawContext context) => context.Member is null ? TargetType.Name : context.Path;
 
         private VisualElement CreateMember(MemberPath path)
         {
@@ -254,33 +296,28 @@ namespace UnnamedUiToolkit
 
             var property = path.SerializedPath is null ? null : Serialized.FindProperty(path.SerializedPath);
 
-            if (property != null)
+            if (property == null)
             {
-                // Unity's drawer always adds a foldout, so inline members can't use it
-                var needsToolkit = member.IsInline || TypeModel.HasFeatures(member.ValueType);
+                // Public but not serializable, like a Dictionary
+                if (!member.IsMarked) return null;
 
-                if (!member.UseDefaultDrawer && !member.IsManagedReference && needsToolkit)
+                if (member.UseDefaultDrawer)
                 {
-                    return CreateNested(path, isSerialized: true, openByDefault: !IsInsideItself(path));
+                    return new HelpBox($"'{path.Path}' isn't serialized, so it has no default drawer.", HelpBoxMessageType.Warning);
                 }
-
-                var field = new PropertyField(property, member.Label);
-
-                // Needed because nested members are created after the inspector was bound
-                field.BindProperty(property);
-
-                return field;
             }
 
-            // Public but not serializable, like a Dictionary
-            if (!member.IsMarked) return null;
-
-            if (member.UseDefaultDrawer)
+            if (member.Options != null && !member.UseDefaultDrawer)
             {
-                return new HelpBox($"'{path.Path}' isn't serialized, so it has no default drawer.", HelpBoxMessageType.Warning);
+                var context = new DrawContext(Serialized, path, isOnClass: false);
+
+                return OptionsControl.Create(context, property, value => SaveToAll(path, value));
             }
 
-            return CreateRuntime(path);
+            if (IsPercentage(member, property)) return CreatePercentage(path, property);
+            if (IsNested(member, property)) return CreateNested(path, property);
+
+            return CreateValue(path, property);
         }
 
         private VisualElement CreateButton(MemberPath path)
@@ -303,25 +340,36 @@ namespace UnnamedUiToolkit
             return button;
         }
 
-        private VisualElement CreateRuntime(MemberPath path)
+        // In the methods below, the property is null when the member isn't serialized
+
+        private VisualElement CreateValue(MemberPath path, SerializedProperty property)
         {
             var member = path.Member;
 
-            void Edited(object value) => Tracker?.Edit($"Changed {member.Label}", path.Path, target => path.SetValue(target, value));
+            if (property != null)
+            {
+                var field = new PropertyField(property, member.Label);
 
-            if (RuntimeControls.TryCreate(member.ValueType, member.Label, Edited, out var control))
+                // Needed because nested members are created after the inspector was bound
+                field.BindProperty(property);
+
+                return field;
+            }
+
+            if (RuntimeControls.TryCreate(member.ValueType, member.Label, value => SaveToAll(path, value), out var control))
             {
                 RuntimeBinding.Attach(control.Element, () => control.Show(path.GetValue(Target)));
 
                 return control.Element;
             }
 
-            if (TypeModel.IsNestable(member.ValueType))
-            {
-                return CreateNested(path, isSerialized: false, openByDefault: false);
-            }
+            return CreateReadOnlyText(path);
+        }
 
-            var text = new TextField(member.Label) { isReadOnly = true };
+        /// <summary>For types that have no control.</summary>
+        private TextField CreateReadOnlyText(MemberPath path)
+        {
+            var text = new TextField(path.Member.Label) { isReadOnly = true };
 
             text.AddToClassList(TextField.alignedFieldUssClassName);
             RuntimeBinding.Attach(text, () => text.SetValueWithoutNotify(path.GetValue(Target)?.ToString() ?? "None"));
@@ -329,11 +377,75 @@ namespace UnnamedUiToolkit
             return text;
         }
 
-        private NestedView CreateNested(MemberPath path, bool isSerialized, bool openByDefault)
-        {
-            var isInline = path.Member.IsInline && !IsInsideItself(path);
+        private void SaveToAll(MemberPath path, object value) =>
+            Tracker?.Edit($"Changed {path.Member.Label}", path.Path, target => path.SetValue(target, value));
 
-            return new NestedView(this, path, isSerialized, openByDefault, isInline);
+        private static bool IsPercentage(MemberModel member, SerializedProperty property)
+        {
+            if (member.Percentage == null || member.UseDefaultDrawer) return false;
+
+            var isList = property != null && property.isArray && member.ValueType != typeof(string);
+
+            // Unity gives the attributes of a list to its elements, so PercentageDrawer draws those.
+            // It doesn't see the attributes of a property, only the ones of its field
+            var isForTheElements = isList && member.FieldAttributes.Contains(member.Percentage);
+
+            return !isForTheElements;
+        }
+
+        private VisualElement CreatePercentage(MemberPath path, SerializedProperty property)
+        {
+            var type = path.Member.ValueType;
+
+            if (type == typeof(float)) return CreatePercentage<float>(path, property);
+            if (type == typeof(double)) return CreatePercentage<double>(path, property);
+
+            return new HelpBox(Percentages.WrongType, HelpBoxMessageType.Error);
+        }
+
+        private VisualElement CreatePercentage<T>(MemberPath path, SerializedProperty property)
+        {
+            var field = new PercentageField<T>(path.Member.Label, path.Member.Percentage);
+
+            if (property != null)
+            {
+                field.AddToClassList(BaseField<T>.alignedFieldUssClassName);
+                field.BindProperty(property);
+
+                return field;
+            }
+
+            var control = RuntimeControls.Connect(field, value => SaveToAll(path, value), value => (T)value);
+
+            RuntimeBinding.Attach(field, () =>
+            {
+                // There is no value while the object that contains it is null
+                if (path.GetValue(Target) is T value)
+                {
+                    control.Show(value);
+                }
+            });
+
+            return field;
+        }
+
+        private static bool IsNested(MemberModel member, SerializedProperty property)
+        {
+            if (property == null) return TypeModel.IsNestable(member.ValueType);
+            if (member.UseDefaultDrawer || member.IsManagedReference) return false;
+
+            // Unity's drawer always adds a foldout, so inline members can't use it
+            return member.IsInline || TypeModel.HasFeatures(member.ValueType);
+        }
+
+        private NestedView CreateNested(MemberPath path, SerializedProperty property)
+        {
+            var isSerialized = property != null;
+            var isInsideItself = IsInsideItself(path);
+            var isOpenByDefault = isSerialized && !isInsideItself;
+            var isInline = path.Member.IsInline && !isInsideItself;
+
+            return new NestedView(this, path, isSerialized, isOpenByDefault, isInline);
         }
 
         private static bool IsInsideItself(MemberPath path)

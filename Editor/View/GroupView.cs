@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -20,7 +21,13 @@ namespace UnnamedUiToolkit
         private static readonly Color DarkThemeBackground = new(1, 1, 1, 0.05f);
         private static readonly Color LightThemeBackground = new(0, 0, 0, 0.06f);
 
-        public GroupView(GroupAttribute group)
+        // Null when the members are directly in the box
+        private readonly Foldout Foldout;
+
+        public override VisualElement contentContainer => Foldout is null ? this : Foldout.contentContainer;
+
+        /// <param name="id">Unity remembers with it whether it was open.</param>
+        public GroupView(GroupAttribute group, string id)
         {
             style.backgroundColor = EditorGUIUtility.isProSkin ? DarkThemeBackground : LightThemeBackground;
             style.borderLeftWidth = EdgeWidth;
@@ -32,7 +39,61 @@ namespace UnnamedUiToolkit
             style.paddingLeft = FoldoutArrowSpace;
             style.paddingRight = 4;
 
-            Add(CreateTitle(group));
+            if (!group.IsFoldable)
+            {
+                Add(CreateTitle(group));
+                return;
+            }
+
+            var foldout = CreateFoldout(group, id);
+
+            Add(foldout);
+
+            // From now on the members are added inside
+            Foldout = foldout;
+        }
+
+        /// <summary>Call it after adding the members. They can appear and disappear later, for example with [ShowIf].</summary>
+        public void HideWhileEmpty()
+        {
+            RuntimeBinding.Attach(this, Refresh, bindingName: "HideWhileEmpty");
+
+            void Refresh()
+            {
+                // The title of a foldable group is outside of the members
+                var firstMember = Foldout is null ? 1 : 0;
+                var hasVisibleMembers = Children().Skip(firstMember).Any(member => member.style.display != DisplayStyle.None);
+
+                style.display = hasVisibleMembers ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
+        private static Foldout CreateFoldout(GroupAttribute group, string id)
+        {
+            var key = $"UnnamedUiToolkit/Group/{id}";
+            var foldout = new Foldout { text = group.Title, value = SessionState.GetBool(key, false) };
+            var title = foldout.Q<Toggle>();
+
+            title.tooltip = group.Tooltip;
+            title.Q<Label>().style.unityFontStyleAndWeight = FontStyle.Bold;
+
+            if (!string.IsNullOrEmpty(group.Tooltip))
+            {
+                title.Q<Label>().parent.Add(CreateHelpIcon());
+            }
+
+            // The box already has the space for the arrow
+            foldout.contentContainer.style.marginLeft = 0;
+
+            foldout.RegisterValueChangedCallback(change =>
+            {
+                // The members inside can also be toggles
+                if (change.target != foldout) return;
+
+                SessionState.SetBool(key, change.newValue);
+            });
+
+            return foldout;
         }
 
         public static bool IsAccentValid(GroupAttribute group)

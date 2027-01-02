@@ -30,6 +30,10 @@ namespace UnnamedUiToolkit
         public bool IsInline { get; internal set; }
         /// <summary>From [Group], null when it stays in the group of the member before it.</summary>
         public GroupAttribute Group { get; internal set; }
+        /// <summary>From [Percentage], null when it is a normal number.</summary>
+        public PercentageAttribute Percentage { get; internal set; }
+        /// <summary>From [Options], null when any value can be written.</summary>
+        public OptionsSource Options { get; internal set; }
         public int Order { get; internal set; }
         public Callback OnChange { get; internal set; }
         public Callback OnExternalChange { get; internal set; }
@@ -39,7 +43,7 @@ namespace UnnamedUiToolkit
         public MemberCondition EnableCondition { get; internal set; }
         public List<string> Errors { get; } = new();
 
-        public bool IsMarked => Attributes.Count > 0;
+        public bool IsMarked => Attributes.Count > 0 || Percentage != null;
         public bool CanWrite => Setter != null;
         public bool HasEvents => OnChange != null || OnExternalChange != null;
 

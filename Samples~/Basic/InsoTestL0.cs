@@ -7,7 +7,8 @@ using UnnamedUiToolkit;
 /// The automatic tests are in Tests~.
 /// </summary>
 [UnnamedUiToolkit]
-[SampleHeader("Inso Test", Description = "An example of everything, with the steps to test it")]
+[SampleHeader("Inso Test", Description = "An example of everything, with the steps to test it", Version = "0.1")]
+[Message("This is a [Message]. It never changes.")]
 [HowToTest("What happens is written in Last Event and in the console. Also try undo and redo, selecting two objects at once, and a prefab.")]
 [DisallowMultipleComponent]
 internal class InsoTestL0 : MonoBehaviour
@@ -183,6 +184,10 @@ internal class InsoTestL0 : MonoBehaviour
         Report($"The hidden value is now {newValue}");
     }
 
+    [HowToTest("The same as Strength, but not serialized. The number can be written too.")]
+    [Percentage(0.5f, 2)]
+    public float RuntimeStrength { get; set; } = 1;
+
     private void RuntimeValueChanged(int newValue)
     {
         Report($"Runtime Value is now {newValue}");
@@ -233,12 +238,48 @@ internal class InsoTestL0 : MonoBehaviour
 
     #endregion
 
+    #region Messages
+
+    [Title("Messages")]
+    [HowToTest("Write more than 100: a warning appears above it. It goes away with a smaller number.")]
+    [LiveMessage(nameof(CheckWeight), MessageLevel.Warning)]
+    public int Weight;
+
+    private string CheckWeight() => Weight > 100 ? $"{Weight} is too heavy." : null;
+
+    #endregion
+
+    #region Options
+
+    [Title("Options")]
+    [HowToTest("Choose one. Then remove it from Fruits below: it says that it is missing.")]
+    [Options(nameof(Fruits))]
+    public string Fruit = "Apple";
+
+    [HowToTest("The same with a search field. Write a part of the name to filter it.")]
+    [SearchableOptions(nameof(FindBones))]
+    public string Bone;
+
+    public List<string> Fruits = new List<string> { "Apple", "Banana", "Cherry" };
+
+    private string[] FindBones() => System.Enum.GetNames(typeof(HumanBodyBones));
+
+    #endregion
+
     #region Unity features
 
     [Title("Unity features")]
     [HowToTest("Unity's own attributes and drawers, they should look as always.")]
     [Range(0, 10)]
     public float Slider = 5;
+
+    [HowToTest("Shows 100%, but the value that is saved is 1. Drag it, and write a number above 200: it stops there.")]
+    [Percentage(0.5f, 2)]
+    public float Strength = 1;
+
+    [HowToTest("The same on a double. Right click the label: Unity's menu is there. On a prefab, a change is marked as always.")]
+    [Percentage(0.5f, 2)]
+    public double PreciseStrength = 1;
 
     [TextArea]
     public string LongText;
@@ -268,6 +309,23 @@ internal class InsoTestL0 : MonoBehaviour
     [HowToTest("Open it: the errors are expected.")]
     [Show]
     private TestMistakes Mistakes = new TestMistakes();
+
+    #endregion
+
+    #region Groups
+
+    // At the end because a group contains everything until the next one
+    [Title("Groups")]
+    [HowToTest("Turn it on: a group appears. It is hidden while everything inside is hidden.")]
+    public bool ShowGroup;
+
+    [Group("Sometimes empty")]
+    [ShowIf(nameof(ShowGroup))]
+    public int OnlyValueInside;
+
+    [Group("Advanced", IsFoldable = true)]
+    [HowToTest("This group starts closed, and stays as you left it when you select something else.")]
+    public int RarelyNeeded;
 
     #endregion
 

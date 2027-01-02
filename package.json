@@ -1,7 +1,7 @@
 {
   "name": "insomnyawolf.unnamed-ui-toolkit",
   "displayName": "UnnamedUiToolkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "unity": "2022.3",
   "description": "Declarative, attribute based inspectors with change events",
   "author": {

@@ -50,7 +50,13 @@ Everything that Unity serializes is shown. Anything else is shown when it has an
 | ``[Inline]`` | Shows the members of a nested object without a foldout or a label |
 | ``[DefaultSerializer]`` | Uses Unity's drawer for the whole value |
 | ``[Title("...")]`` | Like ``[Header]``, but also for buttons and classes |
-| ``[Group("...")]`` | Puts this member and the ones after it in a box, until the next ``[Group]``. Can have a ``Tooltip`` and an ``Accent`` color. Inherit from it to reuse a group |
+| ``[Group("...")]`` | Puts this member and the ones after it in a box, until the next ``[Group]``. Not drawn while everything in it is hidden. Can have a ``Tooltip`` and an ``Accent`` color. With ``IsFoldable = true`` it can be opened, and starts closed. Inherit from it to reuse a group |
+| ``[Percentage(0.5f, 2)]`` | A slider like ``[Range]`` that shows 1 as 100%. Only for ``float`` and ``double`` |
+| ``[Options(nameof(Member))]`` | A dropdown with the values that another member gives |
+| ``[SearchableOptions(nameof(Member))]`` | Like ``[Options]``, but with a search field, for long lists |
+| ``[Message("...")]`` | A box with a text above the member, or on top of a class. Can be a warning or an error. Inherit from it to reuse a message |
+| ``[LiveMessage(nameof(Member))]`` | Like ``[Message]``, but another member gives the text |
+| ``[Banner("...")]`` | On a class: a band with a title on top of the inspector, above its other attributes |
 | ``[Description("...")]`` | A small text below the member |
 | ``[Button]`` | A button that runs a method without parameters |
 | ``[OnChange(nameof(Method))]`` | After the user, a button or another callback changes it |
@@ -58,7 +64,8 @@ Everything that Unity serializes is shown. Anything else is shown when it has an
 | ``[OnExternalChange(nameof(Method))]`` | After undo, redo or a script changes it |
 | ``[OnHierarchyChange]`` | On a method: the GameObject or any of its parents changed |
 
-Unity's own attributes (``[Range]``, ``[Delayed]``...) and property drawers work on serialized fields.
+Everything in this list works the same on serialized members and on the rest, except ``[DefaultSerializer]``.
+Unity's own attributes (``[Range]``, ``[Delayed]``...) and property drawers only work on serialized fields.
 ``[Header]``, ``[Space]`` and ``[Tooltip]`` work on everything Unity lets you put them on. For ``[Tooltip]`` that includes buttons, but it is ignored on classes.
 On Unity 2022 ``[Header]`` only works on fields. For a property use ``[Title]``, or ``[field: Header]`` if it is serialized.
 
@@ -74,6 +81,72 @@ On Unity 2022 ``[Header]`` only works on fields. For a property use ``[Title]``,
 
 They work on fields, properties, buttons and whole nested objects. A hidden member keeps its value and its events.
 With several objects selected it is enough if one of them meets the condition.
+
+## Dropdowns
+
+``[Options]`` and ``[SearchableOptions]`` work on ``string``, ``int``, ``float`` and Unity objects. The other member has a list or an array of the same type:
+
+```cs
+[SearchableOptions(nameof(FindShapes))]
+public string Shape;
+
+private List<string> FindShapes() => ...
+```
+
+A value that isn't in the list is kept, and has "(missing)" next to it.
+With several objects selected, only the values that all of them have can be chosen.
+The list is read all the time while the inspector is open, so it has to be fast.
+
+## Messages
+
+``[LiveMessage]`` reads a field, a property or a method without parameters of the same class, and keeps the message up to date:
+
+```cs
+[LiveMessage(nameof(CheckSpeed), MessageLevel.Warning)]
+public float Speed;
+
+private string CheckSpeed() => Speed > 100 ? "That is too fast." : null;
+```
+
+Nothing is shown while it is null or empty. Return an ``InspectorMessage`` to choose the level in the code, or several of them to show more than one.
+It is called all the time while the inspector is open, so it has to be fast.
+
+If the texts come from editor code, add a ``MessageList`` in your own drawer and call its ``Show``.
+
+## Banners
+
+```cs
+[Banner("My tool", Description = "What it does", Tag = "My package", Icon = "Assets/Icon.png", Background = "#505051", Accent = "#FF5947")]
+public class MyTool : MonoBehaviour { }
+```
+
+Everything except the title is optional. ``Tag`` is a small text at the right, to tell which package it belongs to.
+``TitleColor`` and ``DescriptionColor`` change the texts.
+To use the same style in several places, inherit from it and set the colors in the constructor:
+
+```cs
+public class MyBannerAttribute : BannerAttribute
+{
+    public MyBannerAttribute(string title) : base(title) => Accent = "#FF5947";
+}
+```
+
+For a different design, give it a drawer in an editor assembly. It can return any element, for example one made with UI Builder.
+It can also start from the normal one, whose parts are called ``icon``, ``texts``, ``title``, ``description`` and ``tag``:
+
+```cs
+public class MyBannerDrawer : BannerDrawer<MyBannerAttribute>
+{
+    protected override VisualElement Create(MyBannerAttribute banner, DrawContext context)
+    {
+        var normal = base.Create(banner, context);
+
+        normal.Q("title").style.fontSize = 24;
+
+        return normal;
+    }
+}
+```
 
 ## Custom attributes
 
@@ -100,6 +173,19 @@ It works on classes, fields, properties and buttons. ``After`` adds something be
 ``DrawContext`` gives access to the inspected object and to the current value.
 
 It only changes how things look: members that aren't serialized still need ``[Show]``.
+
+## Adding UI to a class
+
+To add something above or below all the members of a class, write a ``TypeDrawer`` for it in an editor assembly. The class doesn't need an attribute for it, only ``[UnnamedUiToolkit]``:
+
+```cs
+public class MyToolDrawer : TypeDrawer<MyTool>
+{
+    public override VisualElement After(MyTool tool, DrawContext context) => new Button(tool.Run) { text = "Run" };
+}
+```
+
+It also works on nested classes, and on the classes that inherit from it.
 
 ## Event rules
 
@@ -131,10 +217,13 @@ It only changes how things look: members that aren't serialized still need ``[Sh
 - ``[SerializeReference]`` with a type picker. For now it uses Unity's drawer
 - UI for any object in any window, not only inspectors
 - Custom drawers for whole types that can use the toolkit inside: draw members with their attributes, and trigger ``[OnChange]`` and the other events. A ``PropertyDrawer`` works today, but the attributes inside the type are ignored
-- Dropdowns and validation
-- Refusing values and showing messages without exceptions. For now a callback has to throw a ``CallbackException``
+- Validation
+- Buttons next to each other. For now each one has its own row
+- Refusing values without exceptions. For now a callback has to throw a ``CallbackException``
 - Theming: choose the colors in one place, for example of messages and groups. For now they are written in the code
 - Attributes inside list elements. For now ``[OnChange]``, ``[ShowIf]``, ``[Button]`` and the others are ignored there
+- ``[Options]`` and ``[SearchableOptions]`` on enums, without having to give the values. Not for ``[Flags]``, those need a menu where several can be chosen
+- Undo for runtime values. For now only what Unity saves can be undone, also when a runtime property changes it
 
 ## Status
 

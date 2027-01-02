@@ -231,6 +231,23 @@ namespace UnnamedUiToolkit.Tests
         }
 
         [UnityTest]
+        public IEnumerator OnChangeDelayedAlsoWaitsOnRuntimeMembers()
+        {
+            yield return TypeCharacter("DelayedRuntime", 'a');
+
+            var field = View.Q<TextField>("DelayedRuntime");
+
+            Assert.AreEqual("a", field.text);
+            Assert.AreEqual("", Target.DelayedRuntime);
+
+            field.Blur();
+            yield return Wait();
+
+            Assert.AreEqual("a", Target.DelayedRuntime);
+            Assert.AreEqual(new[] { "delayed a" }, Target.Log);
+        }
+
+        [UnityTest]
         public IEnumerator CorrectingItsOwnValueIsNotALoop()
         {
             Edit<IntegerField, int>(50, "Clamped");

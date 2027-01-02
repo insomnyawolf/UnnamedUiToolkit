@@ -1,17 +1,14 @@
 using System;
-using System.Reflection;
 
 namespace UnnamedUiToolkit
 {
     /// <summary>Checks if another member of the same object has a value.</summary>
     public sealed class MemberCondition
     {
-        private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-
-        private readonly MemberInfo Source;
+        private readonly MemberSource Source;
         private readonly object ExpectedValue;
 
-        private MemberCondition(MemberInfo source, object expectedValue)
+        private MemberCondition(MemberSource source, object expectedValue)
         {
             Source = source;
             ExpectedValue = expectedValue;
@@ -19,33 +16,18 @@ namespace UnnamedUiToolkit
 
         public bool IsMet(object owner)
         {
-            var currentValue = ReadValue(owner);
+            var currentValue = Source.Read(owner);
 
             return Equals(currentValue, ExpectedValue);
         }
 
-        private object ReadValue(object owner)
-        {
-            return Source switch
-            {
-                FieldInfo field => field.GetValue(owner),
-                PropertyInfo property => property.GetValue(owner),
-                MethodInfo method => method.Invoke(owner, null),
-                _ => null,
-            };
-        }
-
         internal static MemberCondition Create(Type owner, ConditionAttribute attribute, out string error)
         {
-            var source = FindSource(owner, attribute.MemberName);
+            var source = MemberSource.Find(owner, attribute.MemberName, out error);
 
-            if (source is null)
-            {
-                error = $"'{owner.Name}' doesn't have a field, property or method without parameters called '{attribute.MemberName}'.";
-                return null;
-            }
+            if (source is null) return null;
 
-            var sourceType = GetValueType(source);
+            var sourceType = source.ValueType;
             var requestedValue = attribute.ExpectedValue ?? true;
 
             if (!TryConvert(requestedValue, sourceType, out var expectedValue))
@@ -57,38 +39,6 @@ namespace UnnamedUiToolkit
             error = null;
 
             return new MemberCondition(source, expectedValue);
-        }
-
-        private static MemberInfo FindSource(Type owner, string name)
-        {
-            // Private members of base types are only visible from the type that declares them
-            for (var type = owner; type != null; type = type.BaseType)
-            {
-                var field = type.GetField(name, Flags);
-
-                if (field != null) return field;
-
-                var property = type.GetProperty(name, Flags);
-
-                if (property != null && property.CanRead) return property;
-
-                var method = type.GetMethod(name, Flags, null, Type.EmptyTypes, null);
-
-                if (method != null && !method.ContainsGenericParameters) return method;
-            }
-
-            return null;
-        }
-
-        private static Type GetValueType(MemberInfo source)
-        {
-            return source switch
-            {
-                FieldInfo field => field.FieldType,
-                PropertyInfo property => property.PropertyType,
-                MethodInfo method => method.ReturnType,
-                _ => typeof(void),
-            };
         }
 
         /// <summary>Allows writing 1 for a float, but not mixing unrelated types.</summary>

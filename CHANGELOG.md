@@ -2,6 +2,17 @@
 
 Still Wip
 
+## 0.2
+
+- New: ``[Percentage]``, a slider that shows 1 as 100%, for ``float`` and ``double``
+- New: ``[Message]`` and ``[LiveMessage]``, boxes with a text that is fixed or comes from your code
+- New: ``MessageList``, to show messages from your own drawers
+- New: ``[Options]`` and ``[SearchableOptions]``, dropdowns with the values that your code gives
+- New: ``TypeDrawer<T>``, to add UI to a class without an attribute
+- New: ``[Group]`` can be foldable
+- Groups aren't drawn while everything in them is hidden
+- New: ``[Banner]``, a title on top of the inspector, and ``BannerDrawer<T>`` to design your own
+
 ## 0.1
 
 Rewritten on UI Toolkit, needs Unity 2022.3 or newer
