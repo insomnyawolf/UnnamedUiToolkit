@@ -260,6 +260,10 @@ internal class InsoTestL0 : MonoBehaviour
     [SearchableOptions(nameof(FindBones))]
     public string Bone;
 
+    [HowToTest("Press the button: a search from our own drawer. Hips and Head are first and green. Write \"left arm\", or use the arrow keys and Enter. Escape changes nothing.")]
+    [BonePicker]
+    public string PickedBone;
+
     public List<string> Fruits = new List<string> { "Apple", "Banana", "Cherry" };
 
     private string[] FindBones() => System.Enum.GetNames(typeof(HumanBodyBones));

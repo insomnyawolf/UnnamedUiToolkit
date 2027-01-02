@@ -8,6 +8,7 @@ Still Wip
 - New: ``[Message]`` and ``[LiveMessage]``, boxes with a text that is fixed or comes from your code
 - New: ``MessageList``, to show messages from your own drawers
 - New: ``[Options]`` and ``[SearchableOptions]``, dropdowns with the values that your code gives
+- New: ``SearchPopup``, a list with a search field for your own drawers
 - New: ``TypeDrawer<T>``, to add UI to a class without an attribute
 - New: ``[Group]`` can be foldable
 - Groups aren't drawn while everything in them is hidden

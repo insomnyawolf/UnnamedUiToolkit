@@ -97,6 +97,14 @@ A value that isn't in the list is kept, and has "(missing)" next to it.
 With several objects selected, only the values that all of them have can be chosen.
 The list is read all the time while the inspector is open, so it has to be fast.
 
+To open the same search from your own drawer, use a ``SearchPopup``. Its options can also have a text at the right and be suggested, which gives them another color:
+
+```cs
+var options = meshes.Select(mesh => new SearchOption(mesh.name, mesh.transform.parent.name, isSuggested: mesh == body)).ToList();
+
+new SearchPopup(options, index => Use(meshes[index])).Show(button);
+```
+
 ## Messages
 
 ``[LiveMessage]`` reads a field, a property or a method without parameters of the same class, and keeps the message up to date:

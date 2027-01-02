@@ -189,8 +189,9 @@ namespace UnnamedUiToolkit.Tests
             yield break;
         }
 
+        // It closes when its window loses the focus, so nothing here can wait for the next frame
         [UnityTest]
-        public IEnumerator TheSearchOpens()
+        public IEnumerator TheSearchOpensAndChooses()
         {
             var button = View.Q("Number").Q<Button>();
 
@@ -200,12 +201,22 @@ namespace UnnamedUiToolkit.Tests
                 button.SendEvent(submit);
             }
 
-            var windows = Resources.FindObjectsOfTypeAll<EditorWindow>();
-            var search = windows.SingleOrDefault(window => window.GetType().Name == "AdvancedDropdownWindow");
+            var search = FindSearch();
 
-            Assert.IsNotNull(search, string.Join(", ", windows.Select(window => window.GetType().Name)));
-            search.Close();
-            yield break;
+            Assert.IsNotNull(search);
+            search.Choose(1);
+
+            yield return Wait();
+
+            Assert.AreEqual(20, Target.Number);
+            Assert.IsNull(FindSearch(), "It closes after choosing");
+        }
+
+        private static SearchView FindSearch()
+        {
+            return Resources.FindObjectsOfTypeAll<EditorWindow>()
+                .Select(window => window.rootVisualElement.Q<SearchView>())
+                .SingleOrDefault(search => search != null);
         }
 
         [UnityTest]

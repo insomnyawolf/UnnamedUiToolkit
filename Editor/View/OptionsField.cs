@@ -120,9 +120,9 @@ namespace UnnamedUiToolkit
 
             if (IsSearchable && options.Count > 0)
             {
-                var texts = options.Select(TextOf).ToList();
+                var searchOptions = options.Select(option => new SearchOption(TextOf(option))).ToList();
 
-                new OptionsSearch(label, texts, index => Choose(options[index])).Show(Input.worldBound);
+                new SearchPopup(searchOptions, index => Choose(options[index])).Show(Input);
                 return;
             }
 
